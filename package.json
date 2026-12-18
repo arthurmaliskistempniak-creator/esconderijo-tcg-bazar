@@ -1,0 +1,13 @@
+{
+  "name": "esconderijo-tcg",
+  "version": "1.0.0",
+  "description": "Gestão de clientes, vendas e relatórios da loja de cartas Pokémon Esconderijo TCG",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=16"
+  },
+  "license": "MIT"
+}

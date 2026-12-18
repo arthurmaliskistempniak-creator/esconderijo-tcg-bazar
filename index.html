@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Esconderijo TCG</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<script src="/shim.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<style>
+:root{--bg:#0b1020;--panel:#141b34;--panel2:#1b2447;--line:#2a3566;--txt:#e8ecff;--mut:#9aa6d1;--y:#ffcb05;--b:#3b4cca;--r:#ee1515;--ok:#22c55e}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;min-height:100vh;min-height:calc(var(--vh,1vh)*100);background:radial-gradient(900px 500px at 85% -10%,#3b4cca40,transparent),radial-gradient(700px 400px at -10% 110%,#ee151522,transparent),var(--bg);color:var(--txt);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+h1,h2,h3{margin:0;line-height:1.2}
+h2{font-size:1.25rem;margin-bottom:12px}
+h3{font-size:1rem;margin-bottom:10px;color:var(--y)}
+[hidden]{display:none!important}
+.wrap{max-width:1180px;margin:0 auto;padding:14px 16px 60px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:1.3rem}
+.logo img{width:34px;height:34px}
+.logo b{color:var(--y)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:18px}
+.card.frame{border:2px solid var(--y);box-shadow:inset 0 0 0 3px var(--panel),inset 0 0 0 4px var(--line)}
+.banner{background:#4a0f14;border-bottom:2px solid var(--r);padding:12px 16px;text-align:center;color:#ffd3d3}
+.banner code{background:#0006;padding:1px 6px;border-radius:5px}
+header.top{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:10px 0 14px}
+.who{display:flex;flex-wrap:wrap;gap:8px;align-items:center;color:var(--mut);font-size:.9rem}
+nav.tabs{display:flex;gap:6px;overflow-x:auto;margin-bottom:16px;border-bottom:1px solid var(--line)}
+.tab{background:none;border:0;border-bottom:3px solid transparent;color:var(--mut);padding:11px 14px;font:inherit;font-weight:600;cursor:pointer;white-space:nowrap}
+.tab.on{color:var(--y);border-color:var(--y)}
+label{display:block;font-size:.85rem;color:var(--mut);margin-bottom:4px}
+input,select,textarea{width:100%;background:#0d1330;color:var(--txt);border:1px solid var(--line);border-radius:9px;padding:10px 11px;font:inherit;font-size:16px;min-height:42px}
+input:focus,select:focus,button:focus-visible{outline:2px solid var(--y);outline-offset:1px}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.btn{background:var(--b);color:#fff;border:0;border-radius:9px;padding:10px 15px;font:inherit;font-weight:700;cursor:pointer;min-height:42px}
+.btn:hover{filter:brightness(1.12)}
+.btn.y{background:var(--y);color:#1a1a1a}
+.btn.r{background:var(--r)}
+.btn.g{background:transparent;border:1px solid var(--line);color:var(--txt)}
+.btn.s{padding:6px 10px;min-height:34px;font-size:.85rem}
+.btn:disabled{opacity:.5;cursor:wait}
+.tw{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:.92rem}
+th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--mut);font-weight:600;white-space:nowrap}
+.empty{color:var(--mut);padding:14px 4px}
+.carta{border:1px dashed var(--line);border-radius:11px;padding:12px;margin-bottom:10px;background:#10173a}
+.carta .grid{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.stats{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));margin-bottom:18px}
+.stat{background:var(--panel2);border:1px solid var(--line);border-left:5px solid var(--y);border-radius:12px;padding:14px}
+.stat:nth-child(2){border-left-color:var(--ok)}.stat:nth-child(3){border-left-color:var(--b)}.stat:nth-child(4){border-left-color:var(--r)}
+.stat span{display:block;color:var(--mut);font-size:.85rem}
+.stat strong{font-size:1.45rem;word-break:break-word}
+.charts{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(320px,1fr))}
+.charts .card{margin:0}
+.cv{position:relative;height:290px}
+.charts .wide{grid-column:1/-1}
+.pill{display:inline-block;background:var(--panel2);border:1px solid var(--line);border-radius:99px;padding:1px 9px;font-size:.8rem;color:var(--mut)}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--panel2);border:1px solid var(--line);padding:11px 16px;border-radius:10px;z-index:9;max-width:92vw}
+#toast.err{background:#4a0f14;border-color:var(--r)}
+.auth{max-width:420px;margin:7vh auto 0}
+.auth .logo{justify-content:center;margin-bottom:6px}
+.auth p.sub{text-align:center;color:var(--mut);margin:0 0 16px}
+.msg{min-height:1.2em;margin-top:10px;font-size:.9rem;color:var(--mut)}
+@media(max-width:560px){.wrap{padding:10px 10px 50px}.card{padding:14px}.cv{height:260px}.charts{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="banner" class="banner" hidden></div>
+
+<section id="auth" class="wrap" hidden>
+  <div class="auth card frame">
+    <div class="logo"><img src="/favicon.svg" alt=""><span>Esconderijo <b>TCG</b></span></div>
+    <p class="sub">Entre para acessar clientes, vendas e relatórios.</p>
+    <form id="fAuth">
+      <label for="aMail">E-mail</label>
+      <input id="aMail" type="email" autocomplete="email" required>
+      <div style="height:10px"></div>
+      <label for="aPass">Senha (mínimo 6 caracteres)</label>
+      <input id="aPass" type="password" autocomplete="current-password" minlength="6">
+      <div class="row" style="margin-top:14px">
+        <button class="btn y" type="submit" id="bLogin">Entrar</button>
+        <button class="btn" type="button" id="bSign">Criar conta</button>
+        <button class="btn g" type="button" id="bMagic">Receber link por e-mail</button>
+      </div>
+      <div id="aMsg" class="msg" role="status"></div>
+    </form>
+  </div>
+</section>
+
+<div id="app" class="wrap" hidden>
+  <header class="top">
+    <div class="logo"><img src="/favicon.svg" alt=""><span>Esconderijo <b>TCG</b></span></div>
+    <div class="who">
+      <span id="uMail"></span>
+      <button class="btn g s" id="bSeed">Carregar exemplo</button>
+      <button class="btn g s" id="bUnseed">Limpar exemplo</button>
+      <button class="btn r s" id="bOut">Sair</button>
+    </div>
+  </header>
+  <nav class="tabs">
+    <button class="tab on" data-tab="cli">Novo Cliente</button>
+    <button class="tab" data-tab="ven">Nova Venda</button>
+    <button class="tab" data-tab="rel">Gráficos e Relatórios</button>
+  </nav>
+
+  <!-- CLIENTES -->
+  <section id="t-cli">
+    <div class="card frame">
+      <h2 id="cTitle">Novo cliente</h2>
+      <form id="fCli">
+        <input type="hidden" id="cId">
+        <div class="grid">
+          <div><label for="cNome">Nome</label><input id="cNome" required></div>
+          <div><label for="cCpf">CPF</label><input id="cCpf" inputmode="numeric" placeholder="000.000.000-00"></div>
+          <div><label for="cIdade">Idade</label><input id="cIdade" type="number" min="0" max="120" inputmode="numeric"></div>
+          <div><label for="cZap">WhatsApp</label><input id="cZap" inputmode="tel" placeholder="(00) 00000-0000"></div>
+          <div><label for="cFav">Pokémon favorito</label><input id="cFav"></div>
+        </div>
+        <div class="row" style="margin-top:14px">
+          <button class="btn y" type="submit">Salvar cliente</button>
+          <button class="btn g" type="button" id="cCancel" hidden>Cancelar edição</button>
+        </div>
+      </form>
+    </div>
+    <div class="card">
+      <h2>Clientes cadastrados <span class="pill" id="cCount">0</span></h2>
+      <div class="tw"><table><thead><tr><th>Nome</th><th>CPF</th><th>Idade</th><th>WhatsApp</th><th>Favorito</th><th></th></tr></thead><tbody id="cBody"></tbody></table></div>
+    </div>
+  </section>
+
+  <!-- VENDAS -->
+  <section id="t-ven" hidden>
+    <div class="card frame">
+      <h2 id="vTitle">Nova venda</h2>
+      <form id="fVen">
+        <input type="hidden" id="vId">
+        <div class="grid">
+          <div><label for="vCli">Cliente</label><select id="vCli" required></select></div>
+          <div><label for="vData">Data da venda</label><input id="vData" type="date" required></div>
+          <div><label for="vValor">Valor pago (R$)</label><input id="vValor" type="number" min="0" step="0.01" inputmode="decimal" required></div>
+          <div><label for="vForma">Forma de pagamento</label><select id="vForma"><option>Pix</option><option>Dinheiro</option><option>Cartão</option><option>Troca</option></select></div>
+        </div>
+        <h3 style="margin-top:18px">Cartas da venda</h3>
+        <div id="itens"></div>
+        <div class="row">
+          <button class="btn g" type="button" id="bAddCarta">+ Adicionar Carta</button>
+          <button class="btn y" type="submit">Salvar venda</button>
+          <button class="btn g" type="button" id="vCancel" hidden>Cancelar edição</button>
+        </div>
+      </form>
+    </div>
+    <div class="card">
+      <h2>Histórico de vendas <span class="pill" id="vCount">0</span></h2>
+      <div class="grid" style="margin-bottom:12px">
+        <div><label for="hQ">Buscar (cliente, carta, coleção)</label><input id="hQ" type="search"></div>
+        <div><label for="hForma">Pagamento</label><select id="hForma"><option value="">Todos</option><option>Pix</option><option>Dinheiro</option><option>Cartão</option><option>Troca</option></select></div>
+        <div><label for="hDe">De</label><input id="hDe" type="date"></div>
+        <div><label for="hAte">Até</label><input id="hAte" type="date"></div>
+      </div>
+      <div class="tw"><table><thead><tr><th>Data</th><th>Cliente</th><th>Cartas</th><th>Valor</th><th>Pagamento</th><th></th></tr></thead><tbody id="vBody"></tbody></table></div>
+    </div>
+  </section>
+
+  <!-- RELATÓRIOS -->
+  <section id="t-rel" hidden>
+    <div class="card">
+      <div class="grid" style="align-items:end">
+        <div><label for="rDe">Período: de</label><input id="rDe" type="date"></div>
+        <div><label for="rAte">Até</label><input id="rAte" type="date"></div>
+        <div class="row">
+          <button class="btn g" id="rClear" type="button">Limpar filtro</button>
+        </div>
+      </div>
+      <div id="rView" class="msg" hidden></div>
+    </div>
+    <div class="stats">
+      <div class="stat"><span>Total de cartas vendidas</span><strong id="sCartas">0</strong></div>
+      <div class="stat"><span>Faturamento total</span><strong id="sFat">R$ 0,00</strong></div>
+      <div class="stat"><span>Cliente que mais comprou</span><strong id="sCli">—</strong></div>
+      <div class="stat"><span>Estilo mais vendido</span><strong id="sEst">—</strong></div>
+    </div>
+    <div class="charts">
+      <div class="card"><h3>Coleções mais vendidas (quantidade)</h3><div class="cv"><canvas id="gColQ"></canvas></div></div>
+      <div class="card"><h3>Coleções mais vendidas (R$)</h3><div class="cv"><canvas id="gColV"></canvas></div></div>
+      <div class="card"><h3>Pokémons mais vendidos</h3><div class="cv"><canvas id="gPok"></canvas></div></div>
+      <div class="card"><h3>Artistas mais vendidos</h3><div class="cv"><canvas id="gArt"></canvas></div></div>
+      <div class="card"><h3>Épocas mais vendidas</h3><div class="cv"><canvas id="gEpo"></canvas></div></div>
+      <div class="card"><h3>Estilo / Raridade</h3><div class="cv"><canvas id="gEst"></canvas></div></div>
+      <div class="card"><h3>Tipo</h3><div class="cv"><canvas id="gTip"></canvas></div></div>
+      <div class="card"><h3>Top clientes (cartas)</h3><div class="cv"><canvas id="gCli"></canvas></div></div>
+      <div class="card"><h3>Média de idade por Pokémon favorito</h3><div class="cv"><canvas id="gIdade"></canvas></div></div>
+      <div class="card wide"><h3>Evolução por mês</h3><div class="cv"><canvas id="gEvo"></canvas></div></div>
+    </div>
+    <div class="card" style="margin-top:18px">
+      <h2>Salvar e exportar</h2>
+      <div class="row">
+        <button class="btn y" id="bSnap">Salvar Relatório no Supabase</button>
+        <button class="btn g" id="bCsv">Exportar CSV</button>
+        <button class="btn g" id="bBackup">Backup JSON</button>
+        <button class="btn g" id="bRestore">Restaurar JSON</button>
+        <input type="file" id="fRestore" accept="application/json,.json" hidden>
+      </div>
+      <h3 style="margin-top:18px">Relatórios salvos</h3>
+      <div class="tw"><table><thead><tr><th>Título</th><th>Período</th><th>Salvo em</th><th></th></tr></thead><tbody id="snBody"></tbody></table></div>
+    </div>
+  </section>
+</div>
+<div id="toast" hidden></div>
+
+<script>
+'use strict';
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const brl=n=>Number(n||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const fdate=s=>s?s.split('-').reverse().join('/'):'';
+const hoje=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
+const ESTILOS=['Básica','Holo','Reverse Holo','Foil','EX','Full Art','IR','SIR','Hiper Rara','Dourada','Mono'];
+const IDIOMAS=['PT','EN','JP'], ESTADOS=['NM','SP','MP','HP','D'];
+const PAL=['#ffcb05','#3b4cca','#ee1515','#22c55e','#a855f7','#06b6d4','#f97316','#ec4899','#84cc16','#94a3b8'];
+let sb,user,curId,clientes=[],vendas=[],snaps=[],charts={},lastM=null,tt;
+
+function toast(m,err){const t=$('#toast');t.textContent=m;t.className=err?'err':'';t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,err?6500:3000)}
+function ck(r){if(r.error)throw new Error(r.error.message+(r.error.code==='42P01'?' — execute o SQL do README no Supabase.':''));return r.data}
+async function run(fn){try{await fn()}catch(e){console.error(e);toast('Erro: '+e.message,1)}}
+function banner(html){const b=$('#banner');b.innerHTML=html;b.hidden=false}
+
+/* ---------- Início e autenticação ---------- */
+async function init(){
+  let cfg={};
+  try{cfg=await (await fetch('/api/config')).json()}catch(e){}
+  if(!cfg.supabaseUrl||!cfg.supabaseAnonKey){
+    return banner('Supabase não configurado. Defina <code>SUPABASE_URL</code> e <code>SUPABASE_ANON_KEY</code> nas variáveis de ambiente e reinicie o servidor. Veja o README.');
+  }
+  if(!window.supabase||!window.Chart){
+    return banner('Não foi possível carregar as bibliotecas (Supabase/Chart.js). Verifique a conexão e recarregue a página.');
+  }
+  Chart.defaults.color='#cbd5e1';Chart.defaults.borderColor='#2a3566';
+  sb=supabase.createClient(cfg.supabaseUrl,cfg.supabaseAnonKey);
+  const {data}=await sb.auth.getSession();
+  setUser(data.session?.user);
+  sb.auth.onAuthStateChange((_e,s)=>setUser(s?.user));
+}
+function setUser(u){
+  const id=u?.id||null; if(id===curId)return; curId=id; user=u||null;
+  $('#auth').hidden=!!u; $('#app').hidden=!u;
+  if(u){$('#uMail').textContent=u.email;$('#vData').value=hoje();resetVenda();loadAll()}
+  else{clientes=[];vendas=[];snaps=[]}
+}
+function amsg(t,err){const m=$('#aMsg');m.textContent=t;m.style.color=err?'#ff9b9b':'var(--mut)'}
+async function authAct(kind){
+  const email=$('#aMail').value.trim(),password=$('#aPass').value;
+  if(!email)return amsg('Informe o e-mail.',1);
+  amsg('Aguarde…');
+  try{
+    if(kind==='magic'){
+      ck(await sb.auth.signInWithOtp({email,options:{emailRedirectTo:location.origin}}));
+      return amsg('Enviamos um link de acesso para o seu e-mail.');
+    }
+    if(password.length<6)return amsg('A senha precisa de pelo menos 6 caracteres.',1);
+    if(kind==='sign'){
+      const r=await sb.auth.signUp({email,password,options:{emailRedirectTo:location.origin}});
+      if(r.error)throw r.error;
+      if(!r.data.session)amsg('Conta criada. Confirme pelo link enviado ao seu e-mail e depois entre.');
+    }else{
+      const r=await sb.auth.signInWithPassword({email,password});
+      if(r.error)throw r.error;
+    }
+  }catch(e){amsg(e.message==='Invalid login credentials'?'E-mail ou senha incorretos.':e.message,1)}
+}
+$('#fAuth').onsubmit=e=>{e.preventDefault();authAct('login')};
+$('#bSign').onclick=()=>authAct('sign');
+$('#bMagic').onclick=()=>authAct('magic');
+$('#bOut').onclick=()=>sb.auth.signOut();
+
+/* ---------- Abas ---------- */
+$$('.tab').forEach(b=>b.onclick=()=>{
+  $$('.tab').forEach(x=>x.classList.toggle('on',x===b));
+  ['cli','ven','rel'].forEach(k=>$('#t-'+k).hidden=k!==b.dataset.tab);
+  if(b.dataset.tab==='rel')renderRel();
+});
+function goTab(k){$(`.tab[data-tab=${k}]`).click();scrollTo({top:0,behavior:'smooth'})}
+
+/* ---------- Dados ---------- */
+async function loadAll(){
+  await run(async()=>{
+    const [c,v,s]=await Promise.all([
+      sb.from('clientes').select('*').order('nome'),
+      sb.from('vendas').select('*,itens_venda(*)').order('data_venda',{ascending:false}),
+      sb.from('snapshots_relatorios').select('*').order('criado_em',{ascending:false})
+    ]);
+    clientes=ck(c);vendas=ck(v);snaps=ck(s);
+    renderClientes();renderSelect();renderHist();renderSnaps();
+    if(!$('#t-rel').hidden)renderRel();
+  });
+}
+
+/* ---------- Clientes ---------- */
+const mCpf=v=>{v=v.replace(/\D/g,'').slice(0,11);return v.replace(/(\d{3})(\d)/,'$1.$2').replace(/(\d{3})(\d)/,'$1.$2').replace(/(\d{3})(\d{1,2})$/,'$1-$2')};
+const mZap=v=>{v=v.replace(/\D/g,'').slice(0,11);return v.length>10?v.replace(/(\d{2})(\d{5})(\d{4})/,'($1) $2-$3'):v.length>6?v.replace(/(\d{2})(\d{4})(\d{0,4})/,'($1) $2-$3'):v.length>2?v.replace(/(\d{2})(\d*)/,'($1) $2'):v};
+$('#cCpf').oninput=e=>e.target.value=mCpf(e.target.value);
+$('#cZap').oninput=e=>e.target.value=mZap(e.target.value);
+
+function renderClientes(){
+  $('#cCount').textContent=clientes.length;
+  $('#cBody').innerHTML=clientes.length?clientes.map(c=>`<tr><td>${esc(c.nome)}</td><td>${esc(c.cpf)}</td><td>${c.idade??''}</td><td>${esc(c.whatsapp)}</td><td>${esc(c.pokemon_favorito)}</td>
+    <td class="row"><button class="btn g s" data-a="ec" data-id="${c.id}">Editar</button><button class="btn r s" data-a="dc" data-id="${c.id}">Excluir</button></td></tr>`).join('')
+    :'<tr><td colspan="6" class="empty">Nenhum cliente ainda. Cadastre o primeiro no formulário acima.</td></tr>';
+}
+function renderSelect(){
+  const cur=$('#vCli').value;
+  $('#vCli').innerHTML='<option value="">Selecione…</option>'+clientes.map(c=>`<option value="${c.id}">${esc(c.nome)}</option>`).join('');
+  $('#vCli').value=cur;
+}
+function resetCliente(){$('#fCli').reset();$('#cId').value='';$('#cTitle').textContent='Novo cliente';$('#cCancel').hidden=true}
+$('#cCancel').onclick=resetCliente;
+$('#fCli').onsubmit=e=>{e.preventDefault();run(async()=>{
+  const c={nome:$('#cNome').value.trim(),cpf:$('#cCpf').value,idade:$('#cIdade').value?+$('#cIdade').value:null,whatsapp:$('#cZap').value,pokemon_favorito:$('#cFav').value.trim()};
+  const id=$('#cId').value;
+  if(id)ck(await sb.from('clientes').update(c).eq('id',id));
+  else ck(await sb.from('clientes').insert({...c,user_id:user.id}));
+  resetCliente();toast('Cliente salvo.');await loadAll();
+})};
+$('#cBody').onclick=e=>{
+  const b=e.target.closest('button');if(!b)return;const c=clientes.find(x=>x.id===b.dataset.id);if(!c)return;
+  if(b.dataset.a==='ec'){
+    $('#cId').value=c.id;$('#cNome').value=c.nome;$('#cCpf').value=c.cpf||'';$('#cIdade').value=c.idade??'';$('#cZap').value=c.whatsapp||'';$('#cFav').value=c.pokemon_favorito||'';
+    $('#cTitle').textContent='Editar cliente';$('#cCancel').hidden=false;scrollTo({top:0,behavior:'smooth'});
+  }else if(confirm(`Excluir ${c.nome}? As vendas dele também serão excluídas.`))run(async()=>{
+    ck(await sb.from('clientes').delete().eq('id',c.id));toast('Cliente excluído.');await loadAll();
+  });
+};
+
+/* ---------- Vendas ---------- */
+const opt=(arr,v)=>arr.map(x=>`<option${x===v?' selected':''}>${x}</option>`).join('');
+function addCarta(i={}){
+  const d=document.createElement('div');d.className='carta';
+  d.innerHTML=`<div class="grid">
+   <div><label>Quantidade</label><input data-k="quantidade" type="number" min="1" value="${i.quantidade||1}" inputmode="numeric"></div>
+   <div><label>Pokémon / carta</label><input data-k="pokemon_nome" value="${esc(i.pokemon_nome)}" required></div>
+   <div><label>Numeração (xxx/xxx)</label><input data-k="numeracao" value="${esc(i.numeracao)}" placeholder="025/165" pattern="\\d{1,4}\\/\\d{1,4}" title="Formato xxx/xxx"></div>
+   <div><label>Coleção</label><input data-k="colecao" value="${esc(i.colecao)}"></div>
+   <div><label>Época</label><input data-k="epoca" value="${esc(i.epoca)}" placeholder="Ex.: Escarlate e Violeta"></div>
+   <div><label>Tipo</label><input data-k="tipo" value="${esc(i.tipo)}" placeholder="Ex.: Fogo"></div>
+   <div><label>Estilo</label><select data-k="estilo">${opt(ESTILOS,i.estilo)}</select></div>
+   <div><label>Artista</label><input data-k="artista" value="${esc(i.artista)}"></div>
+   <div><label>Idioma</label><select data-k="idioma">${opt(IDIOMAS,i.idioma)}</select></div>
+   <div><label>Conservação</label><select data-k="estado_conservacao">${opt(ESTADOS,i.estado_conservacao)}</select></div>
+  </div><button type="button" class="btn r s" data-rm style="margin-top:10px">Remover carta</button>`;
+  $('#itens').appendChild(d);
+}
+$('#bAddCarta').onclick=()=>addCarta();
+$('#itens').onclick=e=>{if(e.target.dataset.rm!==undefined){if($$('.carta').length>1)e.target.closest('.carta').remove();else toast('A venda precisa de ao menos uma carta.',1)}};
+function coletar(){
+  return $$('.carta').map(d=>{const o={};d.querySelectorAll('[data-k]').forEach(f=>o[f.dataset.k]=f.value.trim());
+    o.quantidade=Math.max(1,parseInt(o.quantidade)||1);return o}).filter(o=>o.pokemon_nome);
+}
+function resetVenda(){
+  $('#fVen').reset();$('#vId').value='';$('#vData').value=hoje();$('#itens').innerHTML='';addCarta();
+  $('#vTitle').textContent='Nova venda';$('#vCancel').hidden=true;
+}
+$('#vCancel').onclick=resetVenda;
+$('#fVen').onsubmit=e=>{e.preventDefault();run(async()=>{
+  const itens=coletar();if(!itens.length)return toast('Adicione ao menos uma carta com nome.',1);
+  const v={cliente_id:$('#vCli').value,data_venda:$('#vData').value,valor_pago:+$('#vValor').value||0,forma_pagamento:$('#vForma').value};
+  let id=$('#vId').value;
+  if(id){ck(await sb.from('vendas').update(v).eq('id',id));ck(await sb.from('itens_venda').delete().eq('venda_id',id))}
+  else id=ck(await sb.from('vendas').insert({...v,user_id:user.id}).select().single()).id;
+  ck(await sb.from('itens_venda').insert(itens.map(i=>({...i,venda_id:id,user_id:user.id}))));
+  resetVenda();toast('Venda salva.');await loadAll();
+})};
+const nomeCli=id=>clientes.find(c=>c.id===id)?.nome||'(removido)';
+function renderHist(){
+  const q=$('#hQ').value.toLowerCase().trim(),f=$('#hForma').value,de=$('#hDe').value,ate=$('#hAte').value;
+  const l=vendas.filter(v=>{
+    if(f&&v.forma_pagamento!==f)return false;if(de&&v.data_venda<de)return false;if(ate&&v.data_venda>ate)return false;
+    if(!q)return true;
+    const txt=(nomeCli(v.cliente_id)+' '+(v.itens_venda||[]).map(i=>[i.pokemon_nome,i.colecao,i.numeracao].join(' ')).join(' ')).toLowerCase();
+    return txt.includes(q);
+  });
+  $('#vCount').textContent=l.length;
+  $('#vBody').innerHTML=l.length?l.map(v=>`<tr><td>${fdate(v.data_venda)}</td><td>${esc(nomeCli(v.cliente_id))}</td>
+    <td>${(v.itens_venda||[]).map(i=>`${i.quantidade}× ${esc(i.pokemon_nome)} ${esc(i.numeracao)} <span class="pill">${esc(i.estilo)}</span>`).join('<br>')}</td>
+    <td>${brl(v.valor_pago)}</td><td>${esc(v.forma_pagamento)}</td>
+    <td class="row"><button class="btn g s" data-a="ev" data-id="${v.id}">Editar</button><button class="btn r s" data-a="dv" data-id="${v.id}">Excluir</button></td></tr>`).join('')
+    :'<tr><td colspan="6" class="empty">Nenhuma venda encontrada.</td></tr>';
+}
+['hQ','hForma','hDe','hAte'].forEach(i=>$('#'+i).oninput=renderHist);
+$('#vBody').onclick=e=>{
+  const b=e.target.closest('button');if(!b)return;const v=vendas.find(x=>x.id===b.dataset.id);if(!v)return;
+  if(b.dataset.a==='ev'){
+    $('#vId').value=v.id;$('#vCli').value=v.cliente_id;$('#vData').value=v.data_venda;$('#vValor').value=v.valor_pago;$('#vForma').value=v.forma_pagamento;
+    $('#itens').innerHTML='';(v.itens_venda||[]).forEach(addCarta);if(!$$('.carta').length)addCarta();
+    $('#vTitle').textContent='Editar venda';$('#vCancel').hidden=false;scrollTo({top:0,behavior:'smooth'});
+  }else if(confirm('Excluir esta venda e suas cartas?'))run(async()=>{
+    ck(await sb.from('vendas').delete().eq('id',v.id));toast('Venda excluída.');await loadAll();
+  });
+};
+
+/* ---------- Métricas ---------- */
+function compute(){
+  const de=$('#rDe').value,ate=$('#rAte').value;
+  const vs=vendas.filter(v=>(!de||v.data_venda>=de)&&(!ate||v.data_venda<=ate));
+  const M={colecoes:{},pokemons:{},artistas:{},epocas:{},estilos:{},tipos:{},clientes:{},evol:{}};
+  let tc=0,fat=0;
+  const add=(m,k,q,val)=>{k=k||'—';const o=m[k]||(m[k]={q:0,v:0});o.q+=q;o.v+=val};
+  vs.forEach(v=>{
+    const its=v.itens_venda||[],tq=its.reduce((a,i)=>a+i.quantidade,0)||1,pu=Number(v.valor_pago)/tq;
+    fat+=Number(v.valor_pago);const cn=nomeCli(v.cliente_id),ym=v.data_venda.slice(0,7);
+    its.forEach(i=>{const q=i.quantidade,val=pu*q;tc+=q;
+      add(M.colecoes,i.colecao,q,val);add(M.pokemons,i.pokemon_nome,q,val);add(M.artistas,i.artista,q,val);
+      add(M.epocas,i.epoca,q,val);add(M.estilos,i.estilo,q,val);add(M.tipos,i.tipo,q,val);add(M.clientes,cn,q,val);add(M.evol,ym,q,val);});
+  });
+  const arr=o=>Object.entries(o).map(([k,x])=>[k,x.q,+x.v.toFixed(2)]).sort((a,b)=>b[1]-a[1]);
+  const S={colecoes:arr(M.colecoes),pokemons:arr(M.pokemons),artistas:arr(M.artistas),epocas:arr(M.epocas),estilos:arr(M.estilos),tipos:arr(M.tipos),clientes:arr(M.clientes),
+    evolucao:arr(M.evol).sort((a,b)=>a[0]<b[0]?-1:1)};
+  const g={};clientes.forEach(c=>{if(c.pokemon_favorito&&c.idade!=null){const k=c.pokemon_favorito.trim();(g[k]=g[k]||[]).push(c.idade)}});
+  S.idadeFav=Object.entries(g).map(([k,a])=>[k,+(a.reduce((x,y)=>x+y,0)/a.length).toFixed(1)]).sort((a,b)=>b[1]-a[1]);
+  return {totalCartas:tc,faturamento:+fat.toFixed(2),topCliente:S.clientes[0]?.[0]||'—',topEstilo:S.estilos[0]?.[0]||'—',vendas:vs.length,series:S,filtros:{de,ate}};
+}
+function mk(id,type,labels,datasets,o={}){
+  charts[id]?.destroy();
+  charts[id]=new Chart($('#'+id),{type,data:{labels,datasets},options:Object.assign({responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{display:datasets.length>1||type==='doughnut'}}},o)});
+}
+function draw(m){
+  const S=m.series,top=a=>a.slice(0,10),L=a=>a.map(x=>x[0]);
+  $('#sCartas').textContent=m.totalCartas;$('#sFat').textContent=brl(m.faturamento);$('#sCli').textContent=m.topCliente;$('#sEst').textContent=m.topEstilo;
+  const bar=(id,a,i,label,color,o)=>mk(id,'bar',L(a),[{label,data:a.map(x=>x[i]),backgroundColor:color}],o);
+  const H={indexAxis:'y'};
+  bar('gColQ',top(S.colecoes),1,'Cartas',PAL[0]);
+  const byV=[...S.colecoes].sort((a,b)=>b[2]-a[2]);bar('gColV',top(byV),2,'R$',PAL[3]);
+  bar('gPok',top(S.pokemons),1,'Cartas',PAL[2],H);
+  bar('gArt',top(S.artistas),1,'Cartas',PAL[1],H);
+  bar('gEpo',top(S.epocas),1,'Cartas',PAL[4]);
+  mk('gEst','doughnut',L(S.estilos),[{data:S.estilos.map(x=>x[1]),backgroundColor:PAL,borderWidth:0}]);
+  mk('gTip','doughnut',L(S.tipos),[{data:S.tipos.map(x=>x[1]),backgroundColor:PAL,borderWidth:0}]);
+  bar('gCli',top(S.clientes),1,'Cartas',PAL[5],H);
+  bar('gIdade',top(S.idadeFav),1,'Idade média',PAL[6]);
+  mk('gEvo','line',L(S.evolucao),[
+    {label:'Cartas',data:S.evolucao.map(x=>x[1]),borderColor:PAL[0],backgroundColor:PAL[0],tension:.3,yAxisID:'y'},
+    {label:'Faturamento (R$)',data:S.evolucao.map(x=>x[2]),borderColor:PAL[3],backgroundColor:PAL[3],tension:.3,yAxisID:'y1'}],
+    {scales:{y:{beginAtZero:true,title:{display:true,text:'Cartas'}},y1:{beginAtZero:true,position:'right',grid:{drawOnChartArea:false},title:{display:true,text:'R$'}}}});
+}
+function renderRel(){lastM=compute();$('#rView').hidden=true;draw(lastM)}
+$('#rDe').onchange=$('#rAte').onchange=renderRel;
+$('#rClear').onclick=()=>{$('#rDe').value=$('#rAte').value='';renderRel()};
+
+/* ---------- Snapshots ---------- */
+const per=f=>f?.de||f?.ate?`${fdate(f.de)||'início'} a ${fdate(f.ate)||'hoje'}`:'Todo o período';
+function renderSnaps(){
+  $('#snBody').innerHTML=snaps.length?snaps.map(s=>`<tr><td>${esc(s.titulo)}</td><td>${esc(per(s.filtros_json))}</td><td>${new Date(s.criado_em).toLocaleString('pt-BR')}</td>
+   <td class="row"><button class="btn g s" data-a="os" data-id="${s.id}">Abrir</button><button class="btn r s" data-a="ds" data-id="${s.id}">Excluir</button></td></tr>`).join('')
+   :'<tr><td colspan="4" class="empty">Nenhum relatório salvo. Use “Salvar Relatório no Supabase”.</td></tr>';
+}
+$('#bSnap').onclick=()=>run(async()=>{
+  const m=compute();
+  const titulo=prompt('Título do relatório:',`Relatório ${new Date().toLocaleDateString('pt-BR')} (${per(m.filtros)})`);
+  if(!titulo)return;
+  ck(await sb.from('snapshots_relatorios').insert({user_id:user.id,titulo,filtros_json:m.filtros,metricas_json:m}));
+  toast('Relatório salvo.');await loadAll();
+});
+$('#snBody').onclick=e=>{
+  const b=e.target.closest('button');if(!b)return;const s=snaps.find(x=>x.id===b.dataset.id);if(!s)return;
+  if(b.dataset.a==='os'){
+    draw(s.metricas_json);const v=$('#rView');v.hidden=false;
+    v.innerHTML=`Exibindo o relatório salvo “${esc(s.titulo)}”. <button class="btn g s" id="rBack">Voltar ao atual</button>`;
+    $('#rBack').onclick=renderRel;scrollTo({top:0,behavior:'smooth'});
+  }else if(confirm('Excluir este relatório salvo?'))run(async()=>{ck(await sb.from('snapshots_relatorios').delete().eq('id',s.id));await loadAll()});
+};
+
+/* ---------- Exportar / Backup ---------- */
+function download(name,text,mime){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:mime}));a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
+$('#bCsv').onclick=()=>{
+  const cols=['data_venda','cliente','forma_pagamento','valor_pago','quantidade','pokemon_nome','numeracao','colecao','epoca','tipo','estilo','artista','idioma','estado_conservacao'];
+  const cell=x=>{x=String(x??'');return /[;"\n]/.test(x)?'"'+x.replace(/"/g,'""')+'"':x};
+  const rows=[cols.join(';')];
+  vendas.forEach(v=>(v.itens_venda||[]).forEach(i=>rows.push(cols.map(c=>cell(c==='cliente'?nomeCli(v.cliente_id):(c in i?i[c]:v[c]))).join(';'))));
+  download('esconderijo-tcg-vendas.csv','\ufeff'+rows.join('\n'),'text/csv;charset=utf-8');
+};
+$('#bBackup').onclick=()=>download('esconderijo-tcg-backup-'+hoje()+'.json',JSON.stringify({versao:1,clientes,vendas},null,2),'application/json');
+$('#bRestore').onclick=()=>$('#fRestore').click();
+$('#fRestore').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;run(async()=>{
+  const d=JSON.parse(await f.text());
+  if(!Array.isArray(d.clientes)||!Array.isArray(d.vendas))throw new Error('Arquivo de backup inválido.');
+  if(!confirm(`Restaurar ${d.clientes.length} clientes e ${d.vendas.length} vendas? Os dados atuais serão mantidos.`))return;
+  const map={};
+  for(const c of d.clientes){const {id,user_id,criado_em,...r}=c;map[id]=ck(await sb.from('clientes').insert({...r,user_id:user.id}).select().single()).id}
+  for(const v of d.vendas){
+    if(!map[v.cliente_id])continue;
+    const {id,user_id,criado_em,itens_venda,...r}=v;
+    const nv=ck(await sb.from('vendas').insert({...r,cliente_id:map[v.cliente_id],user_id:user.id}).select().single());
+    if(itens_venda?.length)ck(await sb.from('itens_venda').insert(itens_venda.map(({id,user_id,venda_id,...i})=>({...i,venda_id:nv.id,user_id:user.id}))));
+  }
+  toast('Backup restaurado.');await loadAll();
+})};
+
+/* ---------- Dados de exemplo ---------- */
+const EX=' (exemplo)';
+const POOL=[
+ ['Charizard','006/165','151','Escarlate e Violeta','Fogo','SIR','Mitsuhiro Arita'],
+ ['Pikachu','025/165','151','Escarlate e Violeta','Elétrico','Holo','Atsuko Nishida'],
+ ['Mew','151/165','151','Escarlate e Violeta','Psíquico','IR','Shin Nagasawa'],
+ ['Gengar','094/165','151','Escarlate e Violeta','Sombrio','Reverse Holo','kantaro'],
+ ['Umbreon','130/203','Evoluções em Eevee','Espada e Escudo','Sombrio','Full Art','Mitsuhiro Arita'],
+ ['Lugia','186/195','Tempestade Prateada','Espada e Escudo','Incolor','Hiper Rara','5ban Graphics'],
+ ['Blastoise','009/165','151','Escarlate e Violeta','Água','EX','Ryuta Fuse'],
+ ['Eevee','167/197','Chamas Obsidianas','Escarlate e Violeta','Incolor','Básica','Narumi Sato']];
+$('#bSeed').onclick=()=>run(async()=>{
+  if(clientes.some(c=>c.nome.endsWith(EX))&&!confirm('Já existem dados de exemplo. Adicionar mais?'))return;
+  const cs=ck(await sb.from('clientes').insert([['Ash Ketchum',10,'Pikachu'],['Misty',12,'Staryu'],['Brock',15,'Onix'],['Gary Oak',11,'Blastoise']]
+    .map((c,i)=>({user_id:user.id,nome:c[0]+EX,cpf:mCpf('1234567890'+i),idade:c[1],whatsapp:mZap('419999900'+i+'0'),pokemon_favorito:c[2]}))).select());
+  const R=n=>Math.floor(Math.random()*n),pg=['Pix','Dinheiro','Cartão','Troca'],ds=['PT','EN','JP'],es=['NM','NM','SP','MP'];
+  const vs=Array.from({length:14},()=>{const d=new Date();d.setDate(d.getDate()-R(160));
+    return {user_id:user.id,cliente_id:cs[R(cs.length)].id,data_venda:new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10),valor_pago:+(20+Math.random()*380).toFixed(2),forma_pagamento:pg[R(4)]}});
+  const nv=ck(await sb.from('vendas').insert(vs).select());
+  const itens=nv.flatMap(v=>Array.from({length:1+R(3)},()=>{const p=POOL[R(POOL.length)];
+    return {user_id:user.id,venda_id:v.id,quantidade:1+R(2),pokemon_nome:p[0],numeracao:p[1],colecao:p[2],epoca:p[3],tipo:p[4],estilo:p[5],artista:p[6],idioma:ds[R(3)],estado_conservacao:es[R(4)]}}));
+  ck(await sb.from('itens_venda').insert(itens));
+  toast('Dados de exemplo carregados.');await loadAll();
+});
+$('#bUnseed').onclick=()=>{if(confirm('Remover clientes de exemplo e as vendas deles?'))run(async()=>{
+  ck(await sb.from('clientes').delete().like('nome','%'+EX));toast('Exemplos removidos.');await loadAll();
+})};
+
+init();
+</script>
+</body>
+</html>
